@@ -1,0 +1,9 @@
+# Abdfaith Doc Chat — Android notes
+# لا ترفع هذا الملف إلى Git إن احتوى مسارات محلية حساسة.
+# أنشئه محليًا من flutter.sdk. (يُنشئه `flutter create` تلقائيًا.)
+sdk.dir=/path/to/android-sdk
+flutter.sdk=/path/to/flutter
+flutter.buildMode=debug
+flutter.versionName=0.1.0
+flutter.versionCode=1
+
