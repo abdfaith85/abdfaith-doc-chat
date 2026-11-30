@@ -1,0 +1,28 @@
+# Abdfaith Doc Chat — dependencies
+# Core (required for the skeleton to run)
+PyYAML>=6.0
+
+# Web API (optional but recommended for `serve`)
+fastapi>=0.110
+uvicorn>=0.29
+
+# Document reading
+pypdf>=4.2
+python-docx>=1.1
+
+# OCR for scanned Arabic documents (needs Tesseract with the `ara` pack installed)
+pytesseract>=0.3.13
+Pillow>=10.3
+
+# Vector search (optional: keyword retrieval works without these)
+# Install for semantic search:
+#   pip install sentence-transformers faiss-cpu
+sentence-transformers>=2.7
+faiss-cpu>=1.8
+
+# HTTP client for LLM providers and the WhatsApp provider
+httpx>=0.27
+
+# Development / testing
+pytest>=8.0
+ruff>=0.4

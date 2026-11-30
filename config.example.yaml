@@ -1,0 +1,43 @@
+# Abdfaith Doc Chat — example configuration
+# Copy to config.yaml and edit. NEVER commit config.yaml (it may hold keys).
+# انسخ هذا الملف إلى config.yaml وعدّله. لا ترفع config.yaml أبدًا إلى Git.
+
+app:
+  language: ar            # ar (default) | en
+  default_direction: rtl
+  data_dir: ./data
+  docs_dir: ./docs
+
+ingest:
+  ocr_language: ara       # Tesseract language pack for Arabic
+  ocr_enabled: true
+  pdf_dpi: 300            # render DPI for scanned PDF pages
+  max_file_mb: 50
+
+chunking:
+  max_chars: 1200         # target chunk size in characters
+  overlap_chars: 200      # overlap between consecutive chunks
+  keep_paragraphs: true
+
+retrieval:
+  mode: hybrid            # keyword | semantic | hybrid
+  top_k: 5
+  min_score: 0.1
+  embedding_model: ""     # e.g. "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+  index_path: ./data/index
+
+llm:
+  provider: ""            # e.g. "openai-compatible" | "local" | "" (quote-only mode)
+  base_url: ""            # provider base URL, if any
+  model: ""
+  # api_key: ""           # DO NOT put real keys here. Use an environment variable:
+  # Set DOC_CHAT_API_KEY in your environment instead.
+  temperature: 0.2
+  max_tokens: 800
+
+whatsapp:
+  provider: ""            # e.g. "twilio" | "meta-cloud" | "" (disabled)
+  # webhook_token: ""     # set via environment variable WHATSAPP_WEBHOOK_TOKEN
+  # api_token: ""         # set via environment variable WHATSAPP_API_TOKEN
+  phone_number_id: ""
+  welcome_message: "السلام عليكم! أرسل سؤالك عن مستندات الفريق وسأجيبك مع ذكر المصدر."
