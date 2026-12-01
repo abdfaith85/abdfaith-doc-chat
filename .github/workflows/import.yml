@@ -25,6 +25,7 @@ jobs:
               sys.exit(1)
           imported=[]
           skipped=[]
+          workflow_files=[]
           for m in matches:
               rel = m.group(1).decode('utf-8').strip()
               if rel.startswith('./'):
@@ -32,6 +33,10 @@ jobs:
               content = m.group(2)
               if rel.startswith('/') or '..' in rel.split('/'):
                   print(f"SKIP unsafe {rel}")
+                  continue
+              if rel.startswith('.github/workflows/'):
+                  workflow_files.append((rel, content))
+                  print(f"WORKFLOW {rel} {len(content)} bytes")
                   continue
               if os.path.exists(rel) and not (rel.endswith('project.pbxproj') or rel == 'mobile/ios/README.md'):
                   print(f"SKIP existing {rel}")
@@ -46,8 +51,15 @@ jobs:
                   os.chmod(rel, 0o755)
               imported.append((rel, len(content)))
               print(f"WROTE {rel} {len(content)} bytes")
-          print(f"imported {len(imported)} skipped {len(skipped)}")
-          if not imported:
+          print(f"imported {len(imported)} skipped {len(skipped)} workflow {len(workflow_files)}")
+          for rel, content in workflow_files:
+              print(f"--- WORKFLOW BEGIN {rel} ---")
+              text = content.decode('utf-8', 'replace')
+              for line in text.split('\n'):
+                  indent = len(line) - len(line.lstrip(' '))
+                  print(f"{indent:02d}|{line}")
+              print(f"--- WORKFLOW END {rel} ---")
+          if not imported and not workflow_files:
               print('ERROR: no files imported')
               sys.exit(1)
           PYEOF
