@@ -1,0 +1,69 @@
+# Build the mobile app (Android APK + iOS app) on GitHub Actions.
+# Android and iOS need real SDKs, so they build here, not on Kit's VM
+# (no Flutter / Xcode there). Debug builds only, unsigned.
+# Trigger: every push to main, or by hand from the Actions tab.
+name: Build mobile apps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    name: Android APK (debug)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter 3.22.0
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.0'
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze (non-blocking)
+        run: flutter analyze
+        continue-on-error: true
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: abdfaith-doc-chat-debug-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+
+  build-ios:
+    name: iOS app (debug, no signing)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter 3.22.0
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.0'
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS app (no code signing)
+        run: flutter build ios --debug --no-codesign
+
+      - name: Upload iOS app
+        uses: actions/upload-artifact@v4
+        with:
+          name: abdfaith-doc-chat-ios-app
+          path: mobile/build/ios/iphoneos/Runner.app
