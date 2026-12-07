@@ -1,0 +1,90 @@
+name: Import iOS folder
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-ios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import mobile/ios from contents file
+        env:
+          CONTENTS_URL: https://muse.ai/files/1490977104098462/2670621290047953/hqp04xlv9bt7gza5pqy1k9ke/abdfaith-doc-chat-ios-regen-contents.txt
+          EXPECTED_COUNT: "18"
+          EXPECTED_BUNDLE_ID: com.abdfaith.docchat
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o /tmp/contents.bin "$CONTENTS_URL"
+          ls -l /tmp/contents.bin
+          python3 - <<'PY'
+          import os, re, shutil
+          data = open('/tmp/contents.bin', 'rb').read()
+          print('contents bytes:', len(data), flush=True)
+          start_re = re.compile(rb'===== FILE: (.+?) =====\r?\n')
+          files = {}
+          pos = 0
+          while True:
+              m = start_re.search(data, pos)
+              if not m:
+                  break
+              raw = m.group(1)
+              raw_path = raw.decode('utf-8', 'surrogateescape').strip()
+              end_marker = b'===== END FILE: ' + raw + b' ====='
+              e = data.find(end_marker, m.end())
+              if e < 0:
+                  raise SystemExit('END marker not found for ' + raw_path)
+              content = data[m.end():e]
+              if content.endswith(b'\r\n'):
+                  content = content[:-2]
+              elif content.endswith(b'\n'):
+                  content = content[:-1]
+              p = raw_path
+              if p.startswith('./'):
+                  p = p[2:]
+              p = p.lstrip('/')
+              if p.startswith('mobile/ios/'):
+                  dest = p
+              elif p.startswith('ios/'):
+                  dest = 'mobile/' + p
+              else:
+                  dest = 'mobile/ios/' + p
+              if '..' in dest.split('/'):
+                  raise SystemExit('Unsafe path: ' + dest)
+              if dest in files:
+                  raise SystemExit('Duplicate file: ' + dest)
+              files[dest] = content
+              pos = e + len(end_marker)
+          print('parsed files:', len(files), flush=True)
+          for k in sorted(files):
+              print(k, len(files[k]), flush=True)
+          expected = int(os.environ['EXPECTED_COUNT'])
+          if len(files) != expected:
+              raise SystemExit(f'Expected {expected} files, got {len(files)}')
+          for req in ['mobile/ios/Runner.xcodeproj/project.pbxproj', 'mobile/ios/Podfile', 'mobile/ios/Runner/Info.plist']:
+              if req not in files:
+                  raise SystemExit('Missing required file: ' + req)
+          pbx = files['mobile/ios/Runner.xcodeproj/project.pbxproj'].decode('utf-8', 'ignore')
+          if os.environ['EXPECTED_BUNDLE_ID'] not in pbx:
+              raise SystemExit('Bundle ID not found in project.pbxproj')
+          shutil.rmtree('mobile/ios', ignore_errors=True)
+          for dest, content in files.items():
+              os.makedirs(os.path.dirname(dest), exist_ok=True)
+              with open(dest, 'wb') as f:
+                  f.write(content)
+          print('Wrote all files under mobile/ios', flush=True)
+          PY
+          git config user.name "abdfaith85"
+          git config user.email "abdfaith85@gmail.com"
+          git add -A mobile/ios
+          git status --porcelain -- mobile/ios
+          if git diff --cached --quiet; then
+            echo "No changes to mobile/ios"
+          else
+            git commit -m "Regenerate mobile/ios from Flutter 3.22 template"
+            git push
+          fi
+          find mobile/ios -type f | sort
