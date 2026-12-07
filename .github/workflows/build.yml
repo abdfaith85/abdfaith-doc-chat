@@ -66,10 +66,10 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS app (no code signing)
-        run: flutter build ios --debug --no-codesign
+        run: flutter build ios --debug --simulator --no-codesign
 
       - name: Upload iOS app
         uses: actions/upload-artifact@v4
         with:
           name: abdfaith-doc-chat-ios-app
-          path: mobile/build/ios/iphoneos/Runner.app
+          path: mobile/build/ios/iphonesimulator/Runner.app
